@@ -79,6 +79,7 @@ public sealed class TILuaExamplesWindow : EditorWindow
 
     public override void Initialize()
     {
+        AllowDragging = false;
         Name = nameof(TILuaExamplesWindow);
         Width = 760;
         Height = 480;

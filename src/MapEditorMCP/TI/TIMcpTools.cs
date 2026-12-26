@@ -17,6 +17,11 @@ internal sealed class TIMcpTools
         this.gameThreadDispatcher = gameThreadDispatcher;
     }
 
+    [McpServerTool(Name = "get_map_problems", ReadOnly = true, OpenWorld = false)]
+    [Description("List missing primary teams and preview moves for out-of-bounds objects. Review in Scripting > Map Problems. Never assume which team the mapper intended.")]
+    public Task<string[]> GetMapProblems(CancellationToken cancellationToken = default) =>
+        gameThreadDispatcher.InvokeAsync(facade.GetMapProblems, cancellationToken);
+
     [McpServerTool(Name = "get_lua_script", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
     [Description("Returns the map's embedded Lua script ([LuaScript]), its content hash, defined functions with callers, and any syntax errors, warnings, or save/load hints.")]
     public Task<TILuaScriptResult> GetLuaScript(CancellationToken cancellationToken = default)
@@ -148,7 +153,7 @@ internal sealed class TIMcpTools
     }
 
     [McpServerTool(Name = "get_mapping_guide", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
-    [Description("Lists Markdown (.md) files in the Mapping Guide folder beside the Editor folder, or returns one guide file or a single Markdown heading section from it.")]
+    [Description("Lists Markdown (.md) files in the TI Mapping folder or the standalone Mapping Guide folder, or returns one guide file or a single Markdown heading section from it.")]
     public Task<TIMappingGuideResult> GetMappingGuide(
         [Description("Optional plain .md file name from the list (no paths or '..'). Omit to list available guide files.")] string file = null,
         [Description("Optional Markdown heading title to return only that section of the file.")] string heading = null,

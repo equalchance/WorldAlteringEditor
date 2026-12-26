@@ -112,6 +112,31 @@ public sealed class TIMcpToolsTests
     }
 
     [TestMethod]
+    public void RepairsKeepNamedReferencesAndOriginalPositionsUntilAccepted()
+    {
+        var (map, _, facade) = CreateFixture();
+        var unit = new Unit(map.Rules.UnitTypes[0]) { Position = new Point2D(291, 319) };
+        map.Units.Add(unit);
+        var preview = new Point2D(286, 314);
+        TIMapProblems.PreviewMove(unit, preview, "SABER");
+        unit.Position = preview;
+        var empty = new AITriggerType("01");
+        var named = new AITriggerType("02");
+        map.AITriggerTypes.AddRange(new[] { empty, named });
+        TIMapProblems.MissingTeam(empty, "<none>", "<none>");
+        TIMapProblems.MissingTeam(named, "missing", "<none>");
+        map.LoadedINI.SetStringValue("AITriggerTypesEnable", "01", "yes");
+        Assert.AreEqual(3, facade.GetMapProblems().Length);
+        Assert.AreEqual(new Point2D(291, 319), TIMapProblems.SavedPosition(unit));
+        TIMapProblems.RemoveEmpty(map, map.AITriggerTypes);
+        Assert.AreEqual("missing", TIMapProblems.PrimaryId(map.AITriggerTypes.Single()));
+        Assert.AreEqual("", map.LoadedINI.GetStringValue("AITriggerTypesEnable", "01", ""));
+        TIMapProblems.AcceptMove(unit);
+        Assert.AreEqual(preview, TIMapProblems.SavedPosition(unit));
+        Assert.AreEqual(1, facade.GetMapProblems().Length);
+    }
+
+    [TestMethod]
     public void ReloadGuardKeepsAppliedScriptsAndNotesEvenAfterAutosave()
     {
         var (map, _, facade) = CreateFixture();

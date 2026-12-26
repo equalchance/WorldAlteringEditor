@@ -117,7 +117,8 @@ public class LuaCoreTests
         Assert.IsFalse(string.IsNullOrWhiteSpace(templates[0].Title));
         Assert.IsFalse(string.IsNullOrWhiteSpace(templates[0].WhatItShows));
         Assert.IsFalse(string.IsNullOrWhiteSpace(templates[0].ChangeNotes));
-        Assert.IsTrue(templates[0].DefinedFunctions.Contains("Start"));
+        Assert.IsTrue(templates[0].DefinedFunctions.Contains("Warn"));
+        Assert.IsTrue(templates.Any(t => t.DefinedFunctions.Contains("Start")));
     }
 
     [TestMethod]

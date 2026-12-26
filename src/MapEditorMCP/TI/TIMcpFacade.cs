@@ -35,8 +35,19 @@ internal sealed class TIMcpFacade
         this.catalogProvider = catalogProvider ?? TILuaFunctionCatalog.LoadFromConfigDir;
         this.templateProvider = templateProvider ?? TILuaTemplateCatalog.LoadFromConfigDir;
         this.sentenceFormatterProvider = sentenceFormatterProvider ?? (() => new TriggerSentenceFormatter(TriggerSentenceConfig.LoadFromConfigDir()));
-        this.mappingGuideDirectoryProvider = mappingGuideDirectoryProvider ?? (() => Path.GetFullPath(Path.Combine(Environment.CurrentDirectory, MappingGuideRelativePath)));
+        this.mappingGuideDirectoryProvider = mappingGuideDirectoryProvider ?? DefaultGuideDirectory;
     }
+
+    private static string DefaultGuideDirectory()
+    {
+        var editor = new DirectoryInfo(Environment.CurrentDirectory);
+        if (editor.Parent?.Name == "Map Editors" && editor.Parent.Parent?.Name == "Modding Tools" &&
+            editor.Parent.Parent.Parent is DirectoryInfo root)
+            return Path.Combine(root.FullName, "Mapping");
+        return Path.GetFullPath(Path.Combine(editor.FullName, MappingGuideRelativePath));
+    }
+
+    public string[] GetMapProblems() => TIMapProblems.List(map).Select(p => p.Text).ToArray();
 
     public TILuaScriptResult GetLuaScript()
     {

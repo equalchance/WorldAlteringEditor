@@ -410,10 +410,7 @@ public static class MapLoader
                 }
                 else
                 {
-                    AddMapLoadError(string.Format(Translate("MapLoader.ReadBuildings.BuildingMovedInsideMap",
-                        "Warning: The map has a building \"{0}\" ({1}) placed outside of the valid map area at {2}, {3}. It has been moved to {4}, {5}."),
-                        buildingType.GetEditorDisplayName(), buildingTypeId, x, y, nearestValidCellCoords.X, nearestValidCellCoords.Y));
-
+                    TI.TIMapProblems.PreviewMove(building, nearestValidCellCoords, buildingTypeId);
                     building.Position = nearestValidCellCoords;
                 }
             }
@@ -495,10 +492,7 @@ public static class MapLoader
                 }
                 else
                 {
-                    AddMapLoadError(string.Format(Translate("MapLoader.ReadAircraft.AircraftMovedInsideMap",
-                        "Warning: The map has a unit \"{0}\" ({1}) placed outside of the valid map area at {2}, {3}. It has been moved to {4}, {5}."),
-                        aircraftType.GetEditorDisplayName(), aircraftTypeId, x, y, nearestValidCellCoords.X, nearestValidCellCoords.Y));
-
+                    TI.TIMapProblems.PreviewMove(aircraft, nearestValidCellCoords, aircraftTypeId);
                     aircraft.Position = nearestValidCellCoords;
                 }
             }
@@ -582,10 +576,7 @@ public static class MapLoader
                 }
                 else
                 {
-                    AddMapLoadError(string.Format(Translate("MapLoader.ReadUnits.UnitMovedInsideMap",
-                        "Warning: The map has a unit \"{0}\" ({1}) placed outside of the valid map area at {2}, {3}. It has been moved to {4}, {5}."),
-                        unitType.GetEditorDisplayName(), unitTypeId, x, y, nearestValidCellCoords.X, nearestValidCellCoords.Y));
-
+                    TI.TIMapProblems.PreviewMove(unit, nearestValidCellCoords, unitTypeId);
                     unit.Position = nearestValidCellCoords;
                 }
             }
@@ -678,12 +669,9 @@ public static class MapLoader
                 }
                 else
                 {
+                    TI.TIMapProblems.PreviewMove(infantry, nearestValidCellCoords, infantryTypeId);
                     infantry.Position = nearestValidCellCoords;
                     infantry.SubCell = map.GetTile(nearestValidCellCoords).GetFreeSubCellSpot();
-
-                    AddMapLoadError(string.Format(Translate("MapLoader.ReadInfantry.InfantryMovedInsideMap",
-                        "Warning: The map has an infantry \"{0}\" ({1}) placed outside of the valid map area at {2}, {3}. It has been moved to {4}, {5}."),
-                        infantryType.GetEditorDisplayName(), infantryTypeId, x, y, nearestValidCellCoords.X, nearestValidCellCoords.Y));
                 }
             }
             else
@@ -1093,9 +1081,7 @@ public static class MapLoader
 
             if (aiTriggerType.PrimaryTeam == null)
             {
-                AddMapLoadError(string.Format(Translate("MapLoader.ReadAITriggerTypes.PrimaryTeamNotFound", 
-                    "AITriggerType \"{0}\" ({1}) has a nonexistent team ({2}) specified as its primary team!"),
-                        aiTriggerType.Name, kvp.Key, parts[1]));
+                TI.TIMapProblems.MissingTeam(aiTriggerType, parts[1], parts[14]);
             }
 
             aiTriggerType.OwnerName = parts[2];
@@ -1154,11 +1140,7 @@ public static class MapLoader
                 aiTriggerType.SecondaryTeam = map.TeamTypes.Concat(map.Rules.TeamTypes).FirstOrDefault(tt => tt.ININame == parts[14]);
 
                 if (aiTriggerType.SecondaryTeam == null)
-                {
-                    AddMapLoadError(string.Format(Translate("MapLoader.ReadAITriggerTypes.SecondaryTeamNotFound",
-                        "AITriggerType {0} has a non-existent secondary team type \"{1}\""),
-                        kvp.Key, parts[14]));
-                }
+                    aiTriggerType.UnresolvedSecondaryId = parts[14];
             }
 
             aiTriggerType.Easy = parts[15] != "0";

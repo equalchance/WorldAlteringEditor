@@ -250,6 +250,7 @@ class TopBarMenu : EditorPanel
 
         var scriptingContextMenu = new EditorContextMenu(WindowManager);
         scriptingContextMenu.Name = nameof(scriptingContextMenu);
+        scriptingContextMenu.AddItem("Map Problems", () => windowController.MapProblemsWindow.Open());
 
         void AddScriptingWindowEntryWithHotkey(string text, KeyboardCommand command, Action openWindow)
         {

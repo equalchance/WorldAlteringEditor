@@ -89,6 +89,7 @@ public class AITriggerType : IIDContainer
     public int Side { get; set; }
     public bool IsBaseDefense { get; set; }
     public TeamType SecondaryTeam { get; set; }
+    internal string UnresolvedSecondaryId { get; set; }
     public bool Easy { get; set; } = true;
     public bool Medium { get; set; } = true;
     public bool Hard { get; set; } = true;
@@ -106,7 +107,7 @@ public class AITriggerType : IIDContainer
     {
         var extendedStringBuilder = new ExtendedStringBuilder(true, ',');
         extendedStringBuilder.Append(Name);
-        extendedStringBuilder.Append(PrimaryTeam == null ? Constants.NoneValue1 : PrimaryTeam.ININame);
+        extendedStringBuilder.Append(TI.TIMapProblems.PrimaryId(this));
         extendedStringBuilder.Append(OwnerName);
         extendedStringBuilder.Append(TechLevel);
         extendedStringBuilder.Append((int)ConditionType);
@@ -119,7 +120,7 @@ public class AITriggerType : IIDContainer
         extendedStringBuilder.Append("0"); // unused
         extendedStringBuilder.Append(Side);
         extendedStringBuilder.Append("0"); // called IsBaseDefense, effectively unused by the game
-        extendedStringBuilder.Append(SecondaryTeam == null ? Constants.NoneValue1 : SecondaryTeam.ININame);
+        extendedStringBuilder.Append(SecondaryTeam?.ININame ?? UnresolvedSecondaryId ?? Constants.NoneValue1);
         extendedStringBuilder.Append(Helpers.BoolToIntString(Easy));
         extendedStringBuilder.Append(Helpers.BoolToIntString(Medium));
         extendedStringBuilder.Append(Helpers.BoolToIntString(Hard));

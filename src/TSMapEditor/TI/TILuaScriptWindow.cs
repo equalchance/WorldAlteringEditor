@@ -45,7 +45,60 @@ public sealed class TILuaScriptWindow : EditorWindow
     private EditorButton btnExamples;
     private EditorButton btnLoadFile;
     private EditorButton btnSaveFile;
-    private EditorButton btnExternalEdit;
+    private EditorButton btnExternalEdit, btnChooseEditor, btnPickCell;
+    private bool picking, mouseWasDown;
+    private Action pickCell;
+    private static string EditorPreference => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "TIMapEditor", "LuaEditor.txt");
+
+#if TI_UI_TESTS
+    internal Action TestPick;
+#endif
+
+    public void ConnectPicker(Rendering.EditorState state, ICursorActionTarget target, UI.Notifications.INotificationManager notifications)
+    {
+#if TI_UI_TESTS
+        TestPick = () =>
+        {
+            btnPickCell.OnLeftClick(new Rampastring.XNAUI.InputEventArgs());
+            state.CursorAction.LeftClick(new MapEditorLibrary.GameMath.Point2D(91, 136));
+            if (!Enabled || !codeEditor.GetText().Contains("{ 91, 136 }")) throw new InvalidOperationException("Cell pick failed");
+        };
+#endif
+        pickCell = () =>
+        {
+            var previous = state.CursorAction;
+            var picker = new UI.CursorActions.SelectCellCursorAction(target);
+            picker.CellSelected += (_, cell) => codeEditor.InsertTextAtCaret($"{{ {cell.X}, {cell.Y} }}");
+            picking = true;
+            Hide();
+            state.CursorAction = picker;
+            state.CursorActionChanged += Finish;
+            notifications.AddNotification("Click a map cell to insert { x, y } into Lua. Right-click to cancel.");
+
+            void Finish(object sender, EventArgs e)
+            {
+                state.CursorActionChanged -= Finish;
+                picking = false;
+                if (state.CursorAction == null) state.CursorAction = previous;
+                Show();
+                WindowManager.SelectedControl = codeEditor;
+                RunAnalysisNow();
+            }
+        };
+    }
+
+    private void ChooseEditor()
+    {
+        using var dialog = new OpenFileDialog { Title = "Choose a text editor (for example Code.exe)", Filter = "Editor application (*.exe)|*.exe", RestoreDirectory = true };
+        if (dialog.ShowDialog() != DialogResult.OK) return;
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(EditorPreference));
+            File.WriteAllText(EditorPreference, dialog.FileName);
+            SetStatusBanner("External editor: " + Path.GetFileName(dialog.FileName), Color.LightGreen);
+        }
+        catch (Exception ex) { EditorMessageBox.Show(WindowManager, "Cannot remember editor", ex.Message, MessageBoxButtons.OK); }
+    }
     private XNALabel lblFollowStatus;
     private EditorButton btnStopFollow;
 
@@ -101,7 +154,7 @@ public sealed class TILuaScriptWindow : EditorWindow
         this.map = map;
     }
 
-    public bool HasUnappliedChanges => Visible && isDirty;
+    public bool HasUnappliedChanges => (Visible || picking) && isDirty;
     public TILuaCodeEditor CodeEditor => codeEditor;
     public TILuaExamplesWindow ExamplesWindow => examplesWindow;
 
@@ -171,10 +224,16 @@ public sealed class TILuaScriptWindow : EditorWindow
         {
             Name = nameof(btnExternalEdit),
             Width = 152,
-            Text = Translate(this, "TI.LuaWindow.ExternalEdit", "Edit in Another Program")
+            Text = "Open in IDE"
         };
         btnExternalEdit.LeftClick += BtnExternalEdit_LeftClick;
         AddChild(btnExternalEdit);
+        btnChooseEditor = new EditorButton(WindowManager) { Name = nameof(btnChooseEditor), Width = 130, Text = "Choose IDE..." };
+        btnChooseEditor.LeftClick += (_, _) => ChooseEditor();
+        AddChild(btnChooseEditor);
+        btnPickCell = new EditorButton(WindowManager) { Name = nameof(btnPickCell), Width = 95, Text = "Pick cell" };
+        btnPickCell.LeftClick += (_, _) => pickCell?.Invoke();
+        AddChild(btnPickCell);
 
         lblFollowStatus = new XNALabel(WindowManager)
         {
@@ -340,6 +399,7 @@ public sealed class TILuaScriptWindow : EditorWindow
 
     public void Open()
     {
+        if (picking) return;
         if (!Visible)
         {
             ReloadFromMap();
@@ -499,14 +559,21 @@ public sealed class TILuaScriptWindow : EditorWindow
         btnSaveFile.Y = toolY;
         btnExternalEdit.X = btnSaveFile.Right + gap;
         btnExternalEdit.Y = toolY;
+        btnChooseEditor.Width = FitBtn(btnChooseEditor);
+        btnPickCell.Width = FitBtn(btnPickCell);
+        bool wrap = btnExternalEdit.Right + 2 * gap + btnChooseEditor.Width + btnPickCell.Width > Width - padX;
+        btnChooseEditor.X = wrap ? padX : btnExternalEdit.Right + gap;
+        btnChooseEditor.Y = wrap ? btnApply.Bottom + gap : toolY;
+        btnPickCell.X = btnChooseEditor.Right + gap;
+        btnPickCell.Y = btnChooseEditor.Y;
 
         // Follow / status bar right of buttons if room, otherwise compact strip below toolbar
         bool showFollowStrip = !string.IsNullOrEmpty(followedFilePath) || !string.IsNullOrEmpty(statusBannerText);
-        int contentTop = btnApply.Bottom + gap;
+        int contentTop = btnPickCell.Bottom + gap;
 
         if (showFollowStrip)
         {
-            int stripY = btnApply.Bottom + 4;
+            int stripY = btnPickCell.Bottom + 4;
             if (!string.IsNullOrEmpty(followedFilePath))
             {
                 btnStopFollow.Enable();
@@ -713,6 +780,9 @@ public sealed class TILuaScriptWindow : EditorWindow
 
     public override void Update(GameTime gameTime)
     {
+        if (!mouseWasDown)
+            AllowDragging = GetCursorPoint().Y >= 0 && GetCursorPoint().Y <= lblWindowTitle.Bottom && GetCursorPoint().X < btnCloseX.X;
+        mouseWasDown = Cursor.LeftDown;
         base.Update(gameTime);
 
         if (!Visible)
@@ -1071,7 +1141,7 @@ public sealed class TILuaScriptWindow : EditorWindow
                 if (existing != current)
                 {
                     var prompt = EditorMessageBox.Show(WindowManager, "Existing Lua file",
-                        "The file beside the map differs from the window. Load the file into the window and open it in Notepad? Choose No to cancel. Use Save File to replace it instead.",
+                        "The file beside the map differs from the window. Load the file into the window and open it in your editor? Choose No to cancel. Use Save File to replace it instead.",
                         MessageBoxButtons.YesNo);
                     prompt.YesClickedAction = _ =>
                     {
@@ -1124,7 +1194,10 @@ public sealed class TILuaScriptWindow : EditorWindow
 
     private static void LaunchExternalEditor(string filePath)
     {
-        var start = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "notepad.exe")) { UseShellExecute = false };
+        string editor = File.Exists(EditorPreference) ? File.ReadAllText(EditorPreference).Trim() : Path.Combine(Environment.SystemDirectory, "notepad.exe");
+        if (!Path.IsPathFullyQualified(editor) || !editor.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) || !File.Exists(editor))
+            throw new FileNotFoundException("Choose an installed text editor with Choose IDE.");
+        var start = new ProcessStartInfo(editor) { UseShellExecute = false };
         start.ArgumentList.Add(filePath);
         Process.Start(start);
     }

@@ -465,7 +465,7 @@ public static class MapWriter
             string attachedTag = GetAttachedTagName(aircraft);
 
             string value = $"{aircraft.Owner.ININame},{aircraft.ObjectType.ININame},{aircraft.HP}," +
-                           $"{aircraft.Position.X},{aircraft.Position.Y},{aircraft.Facing}," +
+                           $"{TI.TIMapProblems.SavedPosition(aircraft).X},{TI.TIMapProblems.SavedPosition(aircraft).Y},{aircraft.Facing}," +
                            $"{aircraft.Mission},{attachedTag},{aircraft.Veterancy}," +
                            $"{aircraft.Group}," + 
                            $"{BoolToObjectStyle(aircraft.AutocreateNoRecruitable)}," +
@@ -496,7 +496,7 @@ public static class MapWriter
             string followsIndex = unit.FollowerUnit == null ? "-1" : map.Units.IndexOf(unit.FollowerUnit).ToString(CultureInfo.InvariantCulture);
 
             string value = $"{unit.Owner.ININame},{unit.ObjectType.ININame},{unit.HP}," +
-                           $"{unit.Position.X},{unit.Position.Y},{unit.Facing}," +
+                           $"{TI.TIMapProblems.SavedPosition(unit).X},{TI.TIMapProblems.SavedPosition(unit).Y},{unit.Facing}," +
                            $"{unit.Mission},{attachedTag},{unit.Veterancy}," +
                            $"{unit.Group},{BoolToObjectStyle(unit.High)}," +
                            $"{followsIndex}," +
@@ -527,7 +527,7 @@ public static class MapWriter
             string attachedTag = GetAttachedTagName(infantry);
 
             string value = $"{infantry.Owner.ININame},{infantry.ObjectType.ININame},{infantry.HP}," +
-                           $"{infantry.Position.X},{infantry.Position.Y},{(int)infantry.SubCell}," +
+                           $"{TI.TIMapProblems.SavedPosition(infantry).X},{TI.TIMapProblems.SavedPosition(infantry).Y},{TI.TIMapProblems.SavedSubCell(infantry)}," +
                            $"{infantry.Mission},{infantry.Facing},{attachedTag},{infantry.Veterancy}," +
                            $"{infantry.Group},{BoolToObjectStyle(infantry.High)}," +
                            $"{BoolToObjectStyle(infantry.AutocreateNoRecruitable)}," +
@@ -568,7 +568,7 @@ public static class MapWriter
             string upgrade3 = UpgradeToString(structure.Upgrades[2]);
 
             string value = $"{structure.Owner.ININame},{structure.ObjectType.ININame},{structure.HP}," +
-                           $"{structure.Position.X},{structure.Position.Y}," +
+                           $"{TI.TIMapProblems.SavedPosition(structure).X},{TI.TIMapProblems.SavedPosition(structure).Y}," +
                            $"{structure.Facing},{attachedTag}," +
                            $"{BoolToObjectStyle(structure.AISellable)}," +
                            $"{BoolToObjectStyle(structure.AIRebuildable)}," +

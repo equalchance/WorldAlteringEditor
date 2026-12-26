@@ -162,6 +162,9 @@ public class MapSetup
         var uiManager = new UIManager(windowManager, LoadedMap, theaterGraphics, editorGraphics);
         windowManager.AddAndInitializeControl(uiManager);
 
+        int issues = System.Linq.Enumerable.Count(MapEditorLibrary.TI.TIMapProblems.List(LoadedMap));
+        if (issues > 0)
+            uiManager.NotificationManager.AddNotification($"{issues} map issues. Open Scripting > Map Problems to review.");
         const int margin = 60;
         string errorList = string.Join("\r\n\r\n", mapLoadErrors);
         int errorListHeight = (int)Renderer.GetTextDimensions(errorList, Constants.UIDefaultFont).Y;

@@ -197,6 +197,14 @@ public sealed class TIUiTestRunner : XNAControl
                 waitingForShot = true;
                 break;
 
+            case "open_problems":
+                windowController.MapProblemsWindow.Open();
+                waitFrames = 5;
+                break;
+            case "close_problems":
+                windowController.MapProblemsWindow.Hide();
+                waitFrames = 3;
+                break;
             case "open_about":
                 windowController.AboutWindow.Open();
                 waitFrames = 4;
@@ -461,6 +469,20 @@ public sealed class TIUiTestRunner : XNAControl
                 waitFrames = 4;
                 break;
             }
+
+            case "test_pick":
+                windowController.LuaScriptWindow.TestPick();
+                Logger.Log("test_pick passed");
+                break;
+
+            case "test_repairs":
+                map.AutoSave(Path.Combine(arg, "before-repairs.map"));
+                foreach (var row in TIMapProblems.List(map).ToList())
+                    if (row.Object != null) TIMapProblems.AcceptMove(row.Object);
+                TIMapProblems.RemoveEmpty(map, map.AITriggerTypes);
+                map.AutoSave(Path.Combine(arg, "after-repairs.map"));
+                Logger.Log($"Remaining repairs: {TIMapProblems.List(map).Count()}");
+                break;
 
             case "lua_fuzz":
             {
