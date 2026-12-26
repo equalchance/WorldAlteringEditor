@@ -240,7 +240,7 @@ public class MainMenu : EditorWindow
 
         var lblVersion = new XNALabel(WindowManager);
         lblVersion.Name = nameof(lblVersion);
-        lblVersion.Text = string.Format(Translate(this, "VersionText", "Version {0}"), Constants.Version);
+        lblVersion.Text = string.Format(Translate(this, "VersionText", "Version {0}"), MapEditorLibrary.TI.TIIdentity.VersionDisplay); // TI:
         lblVersion.TextColor = UISettings.ActiveSettings.SubtleTextColor;
         AddChild(lblVersion);
         lblVersion.CenterOnControlVertically(btnLoad);

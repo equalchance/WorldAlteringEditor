@@ -295,6 +295,10 @@ public class TheaterGraphics : ITheater, ITheaterTileData
 
             Console.WriteLine("Loading " + tileSet.SetName);
 
+            XNAPalette palette = TheaterPalette;
+            if (!string.IsNullOrWhiteSpace(tileSet.Palette))
+                palette = GetPaletteOrDefault(Path.ChangeExtension(tileSet.Palette.Replace("~~~", Theater.FileExtension[1..]), ".pal"), palette, false);
+
             for (int i = 0; i < tileSet.TilesInSet; i++)
             {
                 var tileGraphics = new List<MGTileImage>();
@@ -349,7 +353,7 @@ public class TheaterGraphics : ITheater, ITheaterTileData
                             continue;
                         }
 
-                        var monoGameTmpImage = new MGSubTileImage(tmpImage, spriteSheetPreparation, TheaterPalette, tsId);
+                        var monoGameTmpImage = new MGSubTileImage(tmpImage, spriteSheetPreparation, palette, tsId);
                         tmpImages.Add(monoGameTmpImage);
                     }
 
@@ -1382,7 +1386,7 @@ public class TheaterGraphics : ITheater, ITheaterTileData
             return existing;
 
         byte[] paletteData = fileManager.LoadFile(paletteFileName);
-        if (paletteData == null)
+        if (paletteData == null || paletteData.Length < 768) // TI: incomplete optional palette
             return palette;
 
         var newPalette = new XNAPalette(paletteFileName, paletteData, graphicsDevice, hasFullyBrightColors);

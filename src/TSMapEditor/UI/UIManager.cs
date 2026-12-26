@@ -229,6 +229,9 @@ class UIManager : XNAControl, IWindowParentControl
 
         SetInitialDisplayMode();
         StartMCPServer();
+#if TI_UI_TESTS
+        TI.TIUiTestRunner.AttachIfRequested(this, map, windowController); // TI:
+#endif
     }
 
     private void StartMCPServer()
@@ -241,7 +244,7 @@ class UIManager : XNAControl, IWindowParentControl
 
         try
         {
-            mcpServer = new MCPServer(WindowManager, map, mutationManager, mapUI.MutationTarget, mapUI, UserSettings.Instance.MCPServerPort);
+            mcpServer = new MCPServer(WindowManager, map, mutationManager, mapUI.MutationTarget, mapUI, UserSettings.Instance.MCPServerPort, new TI.TIMcpEditorBridge(windowController)); // TI:
             mcpServer.StartAsync().GetAwaiter().GetResult();
             Logger.Log($"MCP server listening at {mcpServer.ServerURL}{MCPServer.MCPPath}");
         }
@@ -464,7 +467,7 @@ class UIManager : XNAControl, IWindowParentControl
 
     private void RefreshWindowTitle()
     {
-        string baseTitle = "C&C World-Altering Editor (WAE) - {0}";
+        string baseTitle = MapEditorLibrary.TI.TIIdentity.EditorName + " - {0}"; // TI:
         string mapPath = string.IsNullOrWhiteSpace(map.LoadedINI.FilePath) ? Translate(this, "NewMap", "New map") : map.LoadedINI.FilePath;
 
         Game.Window.Title = string.Format(baseTitle, mapPath);
@@ -699,7 +702,7 @@ class UIManager : XNAControl, IWindowParentControl
         var selectedControl = WindowManager.SelectedControl;
         if (selectedControl != null)
         {
-            if (selectedControl is XNATextBox || selectedControl is XNAListBox)
+            if (selectedControl is XNATextBox || selectedControl is XNAListBox || selectedControl is TI.TILuaCodeEditor) // TI:
                 return;
         }
 
@@ -826,8 +829,15 @@ class UIManager : XNAControl, IWindowParentControl
 
         if (mapFileWatcher.ModifyEventDetected)
         {
-            if (mapFileWatcher.HandleModifyEvent())
+            if (map.HasLocalScriptEdits || windowController.LuaScriptWindow.HasUnappliedChanges)
             {
+                mapFileWatcher.IgnoreCurrentChange();
+                notificationManager.AddNotification("Map changed on disk. Your Lua or trigger notes have unsaved edits, so the file was not reloaded. Save As a separate map before comparing the two versions.");
+            }
+            else if (mapFileWatcher.HandleModifyEvent())
+            {
+                if (windowController.LuaScriptWindow.Visible)
+                    windowController.LuaScriptWindow.ReloadFromMap();
                 notificationManager.AddNotification(
                     Translate(this, "MapModifiedNotification", "The map file has been modified outside of the editor. The map's INI data has been reloaded." + Environment.NewLine + Environment.NewLine +
                     "If you made edits to visible map data (terrain, objects, overlay etc.) outside of the editor, you can" + Environment.NewLine +

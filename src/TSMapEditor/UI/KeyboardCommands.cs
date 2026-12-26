@@ -66,6 +66,7 @@ public class KeyboardCommands
             OpenTeamTypes,
             OpenLocalVariables,
             OpenAITriggers,
+            OpenLuaScript, // TI:
 
             BuildingMenu,
             InfantryMenu,
@@ -172,6 +173,7 @@ public class KeyboardCommands
     public KeyboardCommand OpenTeamTypes { get; } = CreateUnboundCommand(nameof(OpenTeamTypes), Translate("KeyboardCommands.OpenTeamTypes", "Open TeamTypes"));
     public KeyboardCommand OpenLocalVariables { get; } = CreateUnboundCommand(nameof(OpenLocalVariables), Translate("KeyboardCommands.OpenLocalVariables", "Open Local Variables"));
     public KeyboardCommand OpenAITriggers { get; } = CreateUnboundCommand(nameof(OpenAITriggers), Translate("KeyboardCommands.OpenAITriggers", "Open AITriggers"));
+    public KeyboardCommand OpenLuaScript { get; } = CreateUnboundCommand(nameof(OpenLuaScript), Translate("KeyboardCommands.OpenLuaScript", "Open Lua Script")); // TI:
 
     public KeyboardCommand BuildingMenu { get; } = new KeyboardCommand("BuildingMenu", Translate("KeyboardCommands.BuildingMenu", "Building Menu"), new KeyboardCommandInput(Keys.D1, KeyboardModifiers.None));
     public KeyboardCommand InfantryMenu { get; } = new KeyboardCommand("InfantryMenu", Translate("KeyboardCommands.InfantryMenu", "Infantry Menu"), new KeyboardCommandInput(Keys.D2, KeyboardModifiers.None));

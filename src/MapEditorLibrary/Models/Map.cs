@@ -86,6 +86,18 @@ public class Map : IMap
 
     public IniFile LoadedINI { get; private set; }
 
+    private string savedLua = string.Empty;
+    private string savedMetadata = "{}";
+
+    private void RememberScriptEdits()
+    {
+        savedLua = TI.TILuaScriptStorage.ReadFromMap(this);
+        savedMetadata = TIMetadata.ContentKey(this);
+    }
+
+    public bool HasLocalScriptEdits => savedLua != TI.TILuaScriptStorage.ReadFromMap(this) ||
+        savedMetadata != TIMetadata.ContentKey(this);
+
     public bool ReloadINI()
     {
         try
@@ -102,6 +114,8 @@ public class Map : IMap
             LoadedINI = new IniFileEx(LoadedINI.FilePath, FileManager);
 
             ReloadSections();
+            TIMetadata.ReadFromIni(this, LoadedINI); // TI:
+            RememberScriptEdits();
 
             return true;
         }
@@ -189,6 +203,7 @@ public class Map : IMap
 
     public List<TaskForce> TaskForces { get; protected set; } = new List<TaskForce>();
     public List<Trigger> Triggers { get; protected set; } = new List<Trigger>();
+    public TI.TITriggerMetadataStore TIMetadata { get; } = new(); // TI:
     public List<Tag> Tags { get; protected set; } = new List<Tag>();
     public List<CellTag> CellTags { get; private set; } = new List<CellTag>();
     public List<Script> Scripts { get; protected set; } = new List<Script>();
@@ -341,6 +356,8 @@ public class Map : IMap
         MapLoader.ReadWaypoints(this, mapIni);
         MapLoader.ReadTaskForces(this, mapIni);
         MapLoader.ReadTriggers(this, mapIni);
+        TIMetadata.ReadFromIni(this, mapIni); // TI:
+        RememberScriptEdits();
         MapLoader.ReadTags(this, mapIni);
         MapLoader.ReadCellTags(this, mapIni);
         MapLoader.ReadScripts(this, mapIni);
@@ -468,6 +485,7 @@ public class Map : IMap
         MapWriter.WriteWaypoints(this, LoadedINI);
         MapWriter.WriteTaskForces(this, LoadedINI);
         MapWriter.WriteTriggers(this, LoadedINI);
+        TIMetadata.WriteToIni(this, LoadedINI); // TI:
         MapWriter.WriteTags(this, LoadedINI);
         MapWriter.WriteCellTags(this, LoadedINI);
         MapWriter.WriteScripts(this, LoadedINI);
@@ -489,6 +507,7 @@ public class Map : IMap
         {
             Directory.CreateDirectory(Path.GetDirectoryName(savePath));
             LoadedINI.WriteIniFile(savePath);
+            if (filePath == null) RememberScriptEdits(); // TI: autosave is a separate file
         }
         catch (IOException ex)
         {
@@ -1564,7 +1583,9 @@ public class Map : IMap
     /// Generates an unique internal ID.
     /// Used for new TaskForces, Scripts, TeamTypes and Triggers.
     /// </summary>
-    public string GetNewUniqueInternalId()
+    public string GetNewUniqueInternalId() => GetNewUniqueInternalId(null);
+
+    internal string GetNewUniqueInternalId(string reserved)
     {
         int id = 1000000;
         string idString = string.Empty;
@@ -1573,7 +1594,7 @@ public class Map : IMap
         {
             idString = "0" + id.ToString(CultureInfo.InvariantCulture);
 
-            if (TaskForces.Exists(tf => tf.ININame == idString) || 
+            if (idString == reserved || TaskForces.Exists(tf => tf.ININame == idString) ||
                 Scripts.Exists(s => s.ININame == idString) || 
                 TeamTypes.Exists(tt => tt.ININame == idString) ||
                 Triggers.Exists(t => t.ID == idString) ||
@@ -1632,31 +1653,11 @@ public class Map : IMap
         // Generate new internal IDs
         scriptElements.ForEach(se => se.SetInternalID(GetNewUniqueInternalId()));
 
-        // Fix up triggers that refer to the old IDs
-        foreach (var trigger in triggers)
-        {
-            foreach (var action in trigger.Actions)
-            {
-                for (int i = 0; i < action.Parameters.Length; i++)
-                {
-                    if (!string.IsNullOrWhiteSpace(action.Parameters[i]) && dict.TryGetValue(action.Parameters[i], out IIDContainer element))
-                    {
-                        action.Parameters[i] = element.GetInternalID();
-                    }
-                }
-            }
-
-            foreach (var condition in trigger.Conditions)
-            {
-                for (int i = 0; i < condition.Parameters.Length; i++)
-                {
-                    if (!string.IsNullOrWhiteSpace(condition.Parameters[i]) && dict.TryGetValue(condition.Parameters[i], out IIDContainer element))
-                    {
-                        condition.Parameters[i] = element.GetInternalID();
-                    }
-                }
-            }
-        }
+        // TI: a custom-ID trigger can also refer to a renumbered team, tag or trigger.
+        foreach (var trigger in Triggers)
+            foreach (var (values, index, _) in TI.TITriggerReferences.Fields(this, trigger))
+                if (!string.IsNullOrEmpty(values[index]) && dict.TryGetValue(values[index], out var element))
+                    values[index] = element.GetInternalID();
     }
 
     public void InitializeRules(GameConfigINIFiles gameConfigINIFiles)

@@ -10,6 +10,7 @@ using Rampastring.Tools;
 using Rampastring.XNAUI;
 using System.Globalization;
 using MapEditorMCP.Scripting;
+using MapEditorMCP.TI; // TI:
 
 namespace MapEditorMCP;
 
@@ -20,11 +21,12 @@ public sealed class MCPServer : IDisposable
     private static readonly TimeSpan ShutdownTimeout = TimeSpan.FromSeconds(5.0);
 
     public MCPServer(WindowManager windowManager, Map map, MutationManager mutationManager, IMutationTarget mutationTarget,
-        IMapScreenCropper mapScreenCropper, int port)
+        IMapScreenCropper mapScreenCropper, int port, ITILuaEditorBridge tiEditorBridge = null) // TI:
     {
         this.windowManager = windowManager;
         mapFacade = new MapFacade(map, mutationManager, mutationTarget);
         scriptingFacade = new ScriptingFacade(map);
+        tiMcpFacade = new TIMcpFacade(map, tiEditorBridge); // TI:
         this.mapScreenCropper = mapScreenCropper;
         this.port = port;
     }
@@ -34,6 +36,7 @@ public sealed class MCPServer : IDisposable
     private readonly WindowManager windowManager;
     private readonly MapFacade mapFacade;
     private readonly ScriptingFacade scriptingFacade;
+    private readonly TIMcpFacade tiMcpFacade; // TI:
     private readonly IMapScreenCropper mapScreenCropper;
     private readonly CancellationTokenSource shutdownCancellationTokenSource = new CancellationTokenSource();
     private readonly int port;
@@ -55,13 +58,15 @@ public sealed class MCPServer : IDisposable
         services.AddSingleton(typeof(ILogger<>), typeof(Logger<>));
         services.AddSingleton(mapFacade);
         services.AddSingleton(scriptingFacade);
+        services.AddSingleton(tiMcpFacade); // TI:
         services.AddSingleton(mapScreenCropper);
         services.AddSingleton(new GameThreadDispatcher(windowManager, shutdownCancellationTokenSource.Token));
         services
             .AddMcpServer(options => options.Filters.Request.CallToolFilters.Add(next => (request, requestCancellationToken) =>
                 InvokeToolWithDetailedErrors(next, request, requestCancellationToken)))
             .WithTools<MapTools>()
-            .WithTools<ScriptingTools>();
+            .WithTools<ScriptingTools>()
+            .WithTools<TIMcpTools>(); // TI:
 
         serviceProvider = services.BuildServiceProvider();
         httpServer = new LoopbackHttpServer(port, boundPort =>

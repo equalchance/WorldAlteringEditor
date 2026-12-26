@@ -8,6 +8,7 @@ namespace TSMapEditor.UI.Windows;
 
 public class CopiedTriggerData
 {
+    public int NotCount { get; private set; }
     public TriggerCondition CopiedTriggerEvent = null;
     public TriggerAction CopiedTriggerAction = null;
 
@@ -38,6 +39,11 @@ public class CopiedTriggerData
             CopiedTriggerAction.Serialize(memoryStream);
         }
 
+        if (CopiedTriggerEvent != null && NotCount > 0)
+        {
+            memoryStream.WriteByte(0x54);
+            memoryStream.WriteByte((byte)Math.Min(NotCount, 255));
+        }
         byte[] bytes = memoryStream.ToArray();
         Clipboard.SetData(Constants.ClipboardTriggerActionEventFormatValue, bytes);
     }
@@ -78,6 +84,11 @@ public class CopiedTriggerData
         var triggerEvent = new TriggerCondition();
         triggerEvent.Deserialize(memoryStream);
 
+        NotCount = 0;
+        if (memoryStream.ReadByte() == 1)
+            new TriggerAction().Deserialize(memoryStream);
+        if (memoryStream.ReadByte() == 0x54)
+            NotCount = Math.Max(0, memoryStream.ReadByte());
         return triggerEvent;
     }
 
@@ -136,13 +147,14 @@ public class CopiedTriggerData
         CopiedTriggerEvent = null;
     }
 
-    public void SetCopiedTriggerEvent(TriggerCondition triggerEvent)
+    public void SetCopiedTriggerEvent(TriggerCondition triggerEvent, int notCount = 0)
     {
         if (triggerEvent == null)
             return;
 
         ClearValuesIfClipboardEmpty();
-        CopiedTriggerEvent = triggerEvent;
+        NotCount = notCount;
+        CopiedTriggerEvent = triggerEvent.DoClone();
     }
 
     public void SetCopiedTriggerAction(TriggerAction triggerAction)

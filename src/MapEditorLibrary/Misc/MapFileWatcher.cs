@@ -103,6 +103,8 @@ public class MapFileWatcher
     /// Attempts to handle a "map modified outside of the editor" event.
     /// Returns true if successful, false if unsuccessful or there was no event to handle.
     /// </summary>
+    public void IgnoreCurrentChange() => modifyEventDetected = false;
+
     public bool HandleModifyEvent()
     {
         if (!modifyEventDetected)

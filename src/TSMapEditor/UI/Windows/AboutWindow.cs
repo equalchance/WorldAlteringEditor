@@ -16,8 +16,7 @@ public class AboutWindow : INItializableWindow
         Name = nameof(AboutWindow);
         base.Initialize();
 
-        var lblVersion = FindChild<XNALabel>("lblVersion");
-        lblVersion.Text = string.Format(Translate(this, "Version", "Version {0}"), Constants.Version);
+        TI.TIAboutWindowHelper.Apply(this); // TI:
     }
 
     public void Open() => Show();

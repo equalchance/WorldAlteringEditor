@@ -803,8 +803,6 @@ public class MapView : IMapView, IMapScreenCropper
 
         // Draw terrain tiles in batched mode for performance if we can.
         // In Marble Madness mode we currently need to mix and match paletted and non-paletted graphics, so there's no avoiding immediate mode.
-        SetTerrainEffectParams(TheaterGraphics.TheaterPalette.GetTexture());
-
         terrainBatcher.Begin(null, depthRenderStencilState);
         DoForVisibleCells(DrawTerrainTileAndRegisterObjects);
         terrainBatcher.End();
@@ -819,6 +817,7 @@ public class MapView : IMapView, IMapScreenCropper
 
         // Smudges can be drawn as part of regular terrain.
         // Afterwards, we need to switch to the more complex shader, so we pop rendering settings.
+        SetTerrainEffectParams(TheaterGraphics.TheaterPalette.GetTexture());
         DrawSmudges();
         Renderer.PopSettings();
 
@@ -1171,7 +1170,7 @@ public class MapView : IMapView, IMapScreenCropper
             }
         }
 
-        terrainBatcher.Draw(textureToDraw, 
+        terrainBatcher.Draw(textureToDraw, tmpImage.GetPaletteTexture(),
             new Rectangle(drawX, drawY, Constants.CellSizeX, Constants.CellSizeY),
             sourceRectangle, color, depthTop, depthBottom);
 
@@ -1190,7 +1189,7 @@ public class MapView : IMapView, IMapScreenCropper
                 tmpImage.ExtraSourceRectangle.Width,
                 tmpImage.ExtraSourceRectangle.Height);
 
-            terrainBatcher.Draw(tmpImage.ExtraTexture, exDrawRectangle, tmpImage.ExtraSourceRectangle, color, depthTop, depthBottom);
+            terrainBatcher.Draw(tmpImage.ExtraTexture, tmpImage.GetPaletteTexture(), exDrawRectangle, tmpImage.ExtraSourceRectangle, color, depthTop, depthBottom);
         }
     }
 

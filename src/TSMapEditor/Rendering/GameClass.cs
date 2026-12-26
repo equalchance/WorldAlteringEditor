@@ -48,7 +48,7 @@ public class GameClass : Microsoft.Xna.Framework.Game
             Logger.Log("Failed to delete log file! Returned error: " + ex.Message);
         }
 
-        Logger.Log("C&C World-Altering Editor (WAE) version " + Constants.Version);
+        Logger.Log(MapEditorLibrary.TI.TIIdentity.LogBanner); // TI:
 
         AutoLATType.InitArray();
 
@@ -66,7 +66,7 @@ public class GameClass : Microsoft.Xna.Framework.Game
         graphics.PreferredDepthStencilFormat = DepthFormat.Depth24Stencil8;
         Content.RootDirectory = "Content";
         graphics.SynchronizeWithVerticalRetrace = false;
-        Window.Title = "C&C World-Altering Editor (WAE)";
+        Window.Title = MapEditorLibrary.TI.TIIdentity.EditorName; // TI:
     }
 
     private void HandleUnhandledException(Exception ex)
@@ -78,7 +78,7 @@ public class GameClass : Microsoft.Xna.Framework.Game
 
         string fullName = typeof(GameClass).Assembly.FullName;
 
-        LogLineGenerate("World-Altering Editor (" + fullName + ")", sb, exceptLogPath);
+        LogLineGenerate(MapEditorLibrary.TI.TIIdentity.LogBanner + " (" + fullName + ")", sb, exceptLogPath); // TI:
         LogLineGenerate("Version: " + Constants.Version, sb, exceptLogPath);
         LogLineGenerate("Unhandled exception! @ " + DateTime.Now.ToLongTimeString(), sb, exceptLogPath);
         LogLineGenerate("Message: " + ex.Message, sb, exceptLogPath);
@@ -229,5 +229,13 @@ public class GameClass : Microsoft.Xna.Framework.Game
     protected override bool BeginDraw()
     {
         return powerSaveManager.ShouldDraw();
+    }
+
+    protected override void Draw(GameTime gameTime)
+    {
+        base.Draw(gameTime);
+#if TI_UI_TESTS
+        TI.TIUiTestRunner.OnAfterDraw(GraphicsDevice);
+#endif
     }
 }

@@ -184,32 +184,29 @@ public class Trigger : IIDContainer
         string[] dataArray = data.Split(',');
 
         int eventCount = Conversions.IntFromString(dataArray[0], -1);
-        if (eventCount < 0)
-            return;
-
+        // TI: validate the complete record before changing the trigger.
+        var parsed = new List<TriggerCondition>();
         int startIndex = 1;
+        INIConfigException Invalid() => new($"Trigger {ID} has an invalid [Events] entry at field {startIndex + 1}. Check the event count and parameters.");
+
+        if (eventCount < 0)
+            throw Invalid();
         for (int i = 0; i < eventCount; i++)
         {
-            int conditionIndex = Conversions.IntFromString(dataArray[startIndex], -1);
-            if (!editorConfig.TriggerEventTypes.TryGetValue(conditionIndex, out TriggerEventType triggerEventType))
-            {
-                throw new INIConfigException("The map contains a trigger event that is not defined in the editor's config. To prevent data loss, the map cannot be loaded. Event index: " + conditionIndex);
-            }
-
-            int additionalParams = triggerEventType.AdditionalParams;
-
-            var triggerEvent = TriggerCondition.ParseFromArray(dataArray, startIndex, additionalParams);
-
-            if (triggerEvent == null)
-                return;
-
-            if (additionalParams > 0)
-                startIndex += TriggerCondition.DEF_PARAM_COUNT + additionalParams + 1;
-            else
-                startIndex += TriggerCondition.DEF_PARAM_COUNT + 1;
-
-            Conditions.Add(triggerEvent);
+            if (startIndex >= dataArray.Length)
+                throw Invalid();
+            int index = Conversions.IntFromString(dataArray[startIndex], -1);
+            if (!editorConfig.TriggerEventTypes.TryGetValue(index, out var type))
+                throw new INIConfigException($"Trigger {ID} uses event {index}, which is missing from the editor config.");
+            int extra = type.AdditionalParams;
+            if (extra < 0 || extra > TriggerCondition.MAX_PARAM_COUNT - TriggerCondition.DEF_PARAM_COUNT)
+                throw Invalid();
+            parsed.Add(TriggerCondition.ParseFromArray(dataArray, startIndex, extra) ?? throw Invalid());
+            startIndex += TriggerCondition.DEF_PARAM_COUNT + extra + 1;
         }
+        if (startIndex != dataArray.Length)
+            throw Invalid();
+        Conditions.AddRange(parsed);
     }
 
     public void ParseActions(string data)
@@ -324,7 +321,7 @@ public class Trigger : IIDContainer
         }
     }
 
-    public static void CopyToClipboard(Trigger trigger, Tag tag)
+    public static void CopyToClipboard(Trigger trigger, Tag tag, Map source = null)
     {
         if (trigger == null || tag == null)
             return;
@@ -334,6 +331,15 @@ public class Trigger : IIDContainer
 
         trigger.Serialize(memoryStream);
         tag.Serialize(memoryStream);
+
+        // TI: append optional data after WAE's original clipboard record.
+        if (source != null)
+        {
+            StreamHelpers.WriteInt(memoryStream, 0x544901);
+            foreach (string value in new[] { trigger.ID, tag.ID, trigger.LinkedTrigger?.ID,
+                source.TIMetadata.GetFolder(trigger), source.TIMetadata.GetNote(trigger) })
+                StreamHelpers.WriteUnicodeString(memoryStream, value ?? "");
+        }
 
         bytes = memoryStream.ToArray();
         Clipboard.SetData(Constants.ClipboardTriggerFormatValue, bytes);
@@ -352,10 +358,23 @@ public class Trigger : IIDContainer
         trigger.HouseType = map.FindHouseType(trigger.LoadedHouseTypeName);
 
         var tag = new Tag();
-        tag.ID = map.GetNewUniqueInternalId();
+        tag.ID = map.GetNewUniqueInternalId(trigger.ID);
         tag.Deserialize(memoryStream);
         tag.Trigger = trigger;
 
+        string original = null, originalTag = null, link = null, folder = null, note = null;
+        if (memoryStream.Length - memoryStream.Position >= 4 && StreamHelpers.ReadInt(memoryStream) == 0x544901)
+        {
+            original = StreamHelpers.ReadUnicodeString(memoryStream);
+            originalTag = StreamHelpers.ReadUnicodeString(memoryStream);
+            link = StreamHelpers.ReadUnicodeString(memoryStream);
+            folder = StreamHelpers.ReadUnicodeString(memoryStream);
+            note = StreamHelpers.ReadUnicodeString(memoryStream);
+        }
+        if (!TI.TITriggerReferences.PreparePaste(map, trigger, tag, original, originalTag, link))
+            return (null, null);
+        map.TIMetadata.SetFolder(trigger, folder);
+        map.TIMetadata.SetNote(trigger, note);
         return (trigger, tag);
     }
 

@@ -25,7 +25,7 @@ public enum TriggerSortMode
     ColorThenName,
 }
 
-public class TriggersWindow : INItializableWindow
+public partial class TriggersWindow : INItializableWindow // TI:
 {
     private const string DifficultyHardGlobalName = "Difficulty Hard";
     private const string DifficultyMediumGlobalName = "Difficulty Medium";
@@ -124,6 +124,7 @@ public class TriggersWindow : INItializableWindow
 
     private XNAContextMenu actionContextMenu;
     private XNAContextMenu eventContextMenu;
+    private EditorContextMenu triggerContextMenu; // TI:
 
     private Trigger editedTrigger;
 
@@ -204,7 +205,7 @@ public class TriggersWindow : INItializableWindow
         lbEvents.AllowMultiLineItems = false;
         lbActions.AllowMultiLineItems = false;
 
-        var triggerContextMenu = new EditorContextMenu(WindowManager);
+        triggerContextMenu = new EditorContextMenu(WindowManager); // TI:
         triggerContextMenu.Name = nameof(triggerContextMenu);
         triggerContextMenu.Width = 290;
         triggerContextMenu.AddItem(Translate(this, "PlaceCellTag", "Place CellTag"), PlaceCellTag, null, () => editedTrigger != null);
@@ -370,16 +371,18 @@ public class TriggersWindow : INItializableWindow
         FindChild<EditorButton>("btnSortOptions").LeftClick += (s, e) => sortContextMenu.Open(GetCursorPoint());
 
         lbTriggers.AllowRightClickUnselect = false;
-        lbTriggers.RightClick += (s, e) => { lbTriggers.OnMouseLeftDown(new InputEventArgs()); triggerContextMenu.Open(GetCursorPoint()); };
+        lbTriggers.RightClick += TI_LbTriggers_RightClick; // TI:
         lbTriggers.SelectedIndexChanged += LbTriggers_SelectedIndexChanged;
 
         WindowManager.WindowSizeChangedByUser += WindowManager_WindowSizeChangedByUser;
         map.ScriptingChanged += Map_ScriptingChanged;
+        TI_Initialize(); // TI:
     }
 
     private void SelEventType_MouseScrolled(object sender, InputEventArgs e)
     {
         e.Handled = true;
+        if (TI_OnEventTypeMouseScrolled()) return; // TI:
 
         if (editedTrigger == null || lbEvents.SelectedItem == null)
             return;
@@ -567,6 +570,9 @@ public class TriggersWindow : INItializableWindow
             case TriggerParamType.Color:
                 HandleScrollWheelOnTextBoxAndList(map.Rules.Colors, c => c.Index.ToString(CultureInfo.InvariantCulture), currentParameterValue, textBox);
                 break;
+            case TriggerParamType.Techno: // TI:
+                HandleScrollWheelOnTextBoxAndList(map.GetAllTechnoTypes(), t => t.ININame, currentParameterValue, textBox); // TI:
+                break; // TI:
             default:
                 break;
         }
@@ -583,7 +589,8 @@ public class TriggersWindow : INItializableWindow
         if (editedTrigger == null || lbEvents.SelectedItem == null)
             return;
 
-        var triggerEvent = (TriggerCondition)lbEvents.SelectedItem.Tag;
+        if (lbEvents.SelectedItem?.Tag is not TriggerCondition triggerEvent) // TI: group or warning
+            return;
         var triggerEventType = GetTriggerEventType(triggerEvent.ConditionIndex);
         int paramIndex = (int)textBox.Tag;
 
@@ -631,6 +638,7 @@ public class TriggersWindow : INItializableWindow
 
     private void WindowManager_WindowSizeChangedByUser(object sender, EventArgs e)
     {
+        TI_OnWindowSizeChanged(); // TI:
         ListTriggers();
     }
 
@@ -954,12 +962,14 @@ public class TriggersWindow : INItializableWindow
         mediumDifficultyTrigger.Normal = true;
         mediumDifficultyTrigger.Easy = false;
         map.AddTrigger(mediumDifficultyTrigger);
+        map.TIMetadata.CopyMetadata(editedTrigger, mediumDifficultyTrigger); // TI:
 
         var easyDifficultyTrigger = editedTrigger.Clone(map.GetNewUniqueInternalId());
         easyDifficultyTrigger.Hard = false;
         easyDifficultyTrigger.Normal = false;
         easyDifficultyTrigger.Easy = true;
         map.AddTrigger(easyDifficultyTrigger);
+        map.TIMetadata.CopyMetadata(editedTrigger, easyDifficultyTrigger); // TI:
 
         if (editedTrigger.Name.Contains("Hard"))
         {
@@ -1075,7 +1085,7 @@ public class TriggersWindow : INItializableWindow
 
     private void ActionContextMenu_MoveUp() => MoveUpEventOrAction(lbActions, editedTrigger?.Actions);
 
-    private void EventContextMenu_MoveUp() => MoveUpEventOrAction(lbEvents, editedTrigger?.Conditions);
+    private void EventContextMenu_MoveUp() { if (!TI_OnEventMoveUp()) MoveUpEventOrAction(lbEvents, editedTrigger?.Conditions); } // TI:
 
     private void MoveUpEventOrAction<T>(XNAListBox listBox, List<T> objectList)
     {
@@ -1092,7 +1102,7 @@ public class TriggersWindow : INItializableWindow
 
     private void ActionContextMenu_MoveDown() => MoveDownEventOrAction(lbActions, editedTrigger?.Actions);
 
-    private void EventContextMenu_MoveDown() => MoveDownEventOrAction(lbEvents, editedTrigger?.Conditions);
+    private void EventContextMenu_MoveDown() { if (!TI_OnEventMoveDown()) MoveDownEventOrAction(lbEvents, editedTrigger?.Conditions); } // TI:
 
     private void MoveDownEventOrAction<T>(XNAListBox listBox, List<T> objectList)
     {
@@ -1107,7 +1117,7 @@ public class TriggersWindow : INItializableWindow
         listBox.SelectedIndex++;
     }
 
-    private void EventContextMenu_CloneEvent() => CloneEventOrAction(lbEvents, editedTrigger?.Conditions);
+    private void EventContextMenu_CloneEvent() { if (!TI_OnBtnCloneEvent()) CloneEventOrAction(lbEvents, editedTrigger?.Conditions); } // TI:
 
     private void ActionContextMenu_CloneAction() => CloneEventOrAction(lbActions, editedTrigger?.Actions);
 
@@ -1123,7 +1133,16 @@ public class TriggersWindow : INItializableWindow
             return;
 
         if (isEvent)
-            copiedTriggerData.SetCopiedTriggerEvent((TriggerCondition)tag);
+        {
+            if (tag is not TriggerCondition condition)
+                return;
+            int count = 0;
+            if (TI_UseConditionGroups)
+                for (int i = editedTrigger.Conditions.IndexOf(condition) - 1; i >= 0 &&
+                    editedTrigger.Conditions[i].ConditionIndex == MapEditorLibrary.TI.TIConditionGroups.NotEventId; i--)
+                    count++;
+            copiedTriggerData.SetCopiedTriggerEvent(condition, count);
+        }
         else
             copiedTriggerData.SetCopiedTriggerAction((TriggerAction)tag);
 
@@ -1139,7 +1158,7 @@ public class TriggersWindow : INItializableWindow
         if (associatedTag == null)
             return;
 
-        Trigger.CopyToClipboard(editedTrigger, associatedTag);
+        Trigger.CopyToClipboard(editedTrigger, associatedTag, map);
     }
 
     private void PasteTrigger()
@@ -1161,7 +1180,7 @@ public class TriggersWindow : INItializableWindow
         }
     }
 
-    private void EventContextMenu_PasteEvent() => PasteActionOrEvent(true);
+    private void EventContextMenu_PasteEvent() { if (!TI_OnEventPaste()) PasteActionOrEvent(true); } // TI:
     private void ActionContextMenu_PasteAction() => PasteActionOrEvent(false);
 
     private void PasteActionOrEvent(bool isEvent)
@@ -1222,7 +1241,8 @@ public class TriggersWindow : INItializableWindow
         if (editedTrigger == null || lbEvents.SelectedItem == null)
             return;
 
-        var triggerEvent = (TriggerCondition)lbEvents.SelectedItem.Tag;
+        if (lbEvents.SelectedItem?.Tag is not TriggerCondition triggerEvent) // TI: group or warning
+            return;
         var triggerEventType = GetTriggerEventType(triggerEvent.ConditionIndex);
         presetTriggerEvent = triggerEvent;
         presetEventParameterIndex = paramIndex;
@@ -1348,6 +1368,8 @@ public class TriggersWindow : INItializableWindow
             return;
         }
 
+        if (TI_SelectActionParameterPreset(triggerAction, paramIndex)) return; // TI:
+
         string paramValue = triggerAction.Parameters[paramIndex];
 
         switch (parameter.TriggerParamType)
@@ -1466,6 +1488,11 @@ public class TriggersWindow : INItializableWindow
                 BuildingType buildingType = map.Rules.BuildingTypes.Find(bt => bt.ININame == paramValue);
                 selectBuildingTypeWindow.Open(buildingType);
                 break;
+            case TriggerParamType.Techno: // TI:
+                TechnoType existingTechno = map.GetAllTechnoTypes().Find(t => t.ININame == paramValue); // TI:
+                selectTechnoTypeWindow.IsForEvent = false; // TI:
+                selectTechnoTypeWindow.Open(existingTechno); // TI:
+                break; // TI:
             case TriggerParamType.Building:
                 selectBuildingTypeWindow.IsForEvent = false;
                 int buildingTypeId = Conversions.IntFromString(paramValue, -1);
@@ -1772,6 +1799,7 @@ public class TriggersWindow : INItializableWindow
         var originalTag = map.Tags.Find(t => t.Trigger == editedTrigger);
 
         var clone = editedTrigger.Clone(map.GetNewUniqueInternalId());
+        TI_OnTriggerCloned(editedTrigger, clone); // TI:
         map.AddTrigger(clone);
         map.AddTag(new Tag() { ID = map.GetNewUniqueInternalId(), Name = clone.Name + " (tag)", Trigger = clone, Repeating = originalTag == null ? 0 : originalTag.Repeating });
         ListTriggers();
@@ -1804,8 +1832,19 @@ public class TriggersWindow : INItializableWindow
 
     private void DeleteTrigger()
     {
+        // TI: keep the trigger and its tag together until references are detached.
+        if (editedTrigger == null)
+            return;
+        if (MapEditorLibrary.TI.TITriggerReferences.IsReferenced(map, editedTrigger))
+        {
+            EditorMessageBox.Show(WindowManager, "Trigger still in use",
+                "Detach this trigger from objects, cells, teams and other triggers before deleting it.", MessageBoxButtons.OK);
+            return;
+        }
+
         map.TriggersChanged -= Map_TriggersChanged;
 
+        TI_OnTriggerDeleted(editedTrigger); // TI:
         map.RemoveTrigger(editedTrigger);
         map.Triggers.ForEach(t => { if (t.LinkedTrigger == editedTrigger) t.LinkedTrigger = null; });
         map.RemoveTagsAssociatedWithTrigger(editedTrigger);
@@ -1818,6 +1857,7 @@ public class TriggersWindow : INItializableWindow
 
     public void SelectTrigger(Trigger trigger, bool reveal = false)
     {
+        if (TI_SelectTrigger(trigger, reveal)) return; // TI:
         if (reveal && trigger != null)
             tbFilter.Text = tbFilter.Suggestion;
 
@@ -1899,7 +1939,8 @@ public class TriggersWindow : INItializableWindow
         if (editedTrigger == null || lbEvents.SelectedItem == null)
             return false;
 
-        var triggerEvent = (TriggerCondition)lbEvents.SelectedItem.Tag;
+        if (lbEvents.SelectedItem?.Tag is not TriggerCondition triggerEvent) // TI: group or warning
+            return false;
         var triggerEventType = GetTriggerEventType(triggerEvent.ConditionIndex);
 
         if (triggerEventType == null)
@@ -1929,6 +1970,7 @@ public class TriggersWindow : INItializableWindow
 
     private void EventWindowDarkeningPanel_Hidden(object sender, EventArgs e)
     {
+        if (TI_OnEventWindowHidden()) return; // TI:
         if (editedTrigger == null || selectEventWindow.SelectedObject == null)
             return;
 
@@ -2069,6 +2111,7 @@ public class TriggersWindow : INItializableWindow
             case TriggerParamType.Speech:
             case TriggerParamType.Sound:
             case TriggerParamType.BuildingName:
+            case TriggerParamType.Techno: // TI:
             case TriggerParamType.Color:
                 return true;
         }
@@ -2215,6 +2258,7 @@ public class TriggersWindow : INItializableWindow
 
     private void BtnAddEvent_LeftClick(object sender, EventArgs e)
     {
+        if (TI_OnBtnAddEvent()) return; // TI:
         if (editedTrigger == null)
             return;
 
@@ -2224,6 +2268,7 @@ public class TriggersWindow : INItializableWindow
 
     private void BtnDeleteEvent_LeftClick(object sender, EventArgs e)
     {
+        if (TI_OnBtnDeleteEvent()) return; // TI:
         if (editedTrigger == null || lbEvents.SelectedItem == null)
             return;
 
@@ -2231,10 +2276,11 @@ public class TriggersWindow : INItializableWindow
         EditTrigger(editedTrigger);
     }
 
-    private void BtnCloneEvent_LeftClick(object sender, EventArgs e) => CloneEventOrAction(lbEvents, editedTrigger.Conditions);
+    private void BtnCloneEvent_LeftClick(object sender, EventArgs e) { if (!TI_OnBtnCloneEvent()) CloneEventOrAction(lbEvents, editedTrigger.Conditions); } // TI:
 
     private void LbTriggers_SelectedIndexChanged(object sender, EventArgs e)
     {
+        if (TI_OnTriggerListSelectionChanged()) return; // TI:
         if (lbTriggers.SelectedItem == null)
         {
             EditTrigger(null);
@@ -2246,6 +2292,8 @@ public class TriggersWindow : INItializableWindow
 
     public void Open()
     {
+        TI_InvalidateSearchCache(); // TI:
+        TI_ApplyLayout(); // TI:
         ListTriggers();
         RefreshHouses();
         Show();
@@ -2259,6 +2307,7 @@ public class TriggersWindow : INItializableWindow
 
     private void ListTriggers()
     {
+        if (TI_ListTriggers()) return; // TI:
         lbTriggers.Clear();
 
         IEnumerable<Trigger> sortedTriggers = map.Triggers;
@@ -2339,6 +2388,7 @@ public class TriggersWindow : INItializableWindow
             panelActionDescription.Text = string.Empty;
             panelActionParameters.ClearParameters();
 
+            TI_OnEditTrigger(null); // TI:
             return;
         }
 
@@ -2375,14 +2425,18 @@ public class TriggersWindow : INItializableWindow
         lbEvents.ViewTop = 0;
         lbActions.ViewTop = 0;
 
-        lbEvents.Clear();
-        editedTrigger.Conditions.ForEach(c => AddEvent(c));
+        if (!TI_PopulateEvents()) // TI:
+        {
+            lbEvents.Clear();
+            editedTrigger.Conditions.ForEach(c => AddEvent(c));
+        }
 
         lbActions.Clear();
         editedTrigger.Actions.ForEach(a => AddAction(a));
 
         LbEvents_SelectedIndexChanged(this, EventArgs.Empty);
         LbActions_SelectedIndexChanged(this, EventArgs.Empty);
+        TI_OnEditTrigger(editedTrigger); // TI:
 
         lbEvents.SelectedIndexChanged += LbEvents_SelectedIndexChanged;
         lbActions.SelectedIndexChanged += LbActions_SelectedIndexChanged;
@@ -2401,16 +2455,19 @@ public class TriggersWindow : INItializableWindow
     private void ChkEasy_CheckedChanged(object sender, EventArgs e)
     {
         editedTrigger.Easy = chkEasy.Checked;
+        TI_RefreshSentence(); // TI:
     }
 
     private void ChkMedium_CheckedChanged(object sender, EventArgs e)
     {
         editedTrigger.Normal = chkMedium.Checked;
+        TI_RefreshSentence(); // TI:
     }
 
     private void ChkHard_CheckedChanged(object sender, EventArgs e)
     {
         editedTrigger.Hard = chkHard.Checked;
+        TI_RefreshSentence(); // TI:
     }
 
     private void SelAttachedTrigger_LeftClick(object sender, EventArgs e)
@@ -2424,12 +2481,12 @@ public class TriggersWindow : INItializableWindow
         if (ddTriggerColor.SelectedIndex < 1)
         {
             editedTrigger.EditorColor = null;
-            lbTriggers.SelectedItem.TextColor = lbTriggers.DefaultItemColor;
+            if (lbTriggers.SelectedItem?.Tag == editedTrigger) lbTriggers.SelectedItem.TextColor = lbTriggers.DefaultItemColor; // TI:
             return;
         }
 
         editedTrigger.EditorColor = (string)ddTriggerColor.SelectedItem.Tag;
-        lbTriggers.SelectedItem.TextColor = ddTriggerColor.SelectedItem.TextColor.Value;
+        if (lbTriggers.SelectedItem?.Tag == editedTrigger) lbTriggers.SelectedItem.TextColor = ddTriggerColor.SelectedItem.TextColor.Value; // TI:
     }
 
     private void DdType_SelectedIndexChanged(object sender, EventArgs e)
@@ -2437,21 +2494,25 @@ public class TriggersWindow : INItializableWindow
         var tag = map.Tags.Find(t => t.Trigger == editedTrigger);
         if (tag != null)
             tag.Repeating = ddType.SelectedIndex;
+        TI_RefreshSentence(); // TI:
     }
 
     private void DdHouse_SelectedIndexChanged(object sender, EventArgs e)
     {
         editedTrigger.HouseType = (HouseType)ddHouseType.SelectedItem.Tag;
+        TI_RefreshSentence(); // TI:
     }
 
     private void ChkDisabled_CheckedChanged(object sender, EventArgs e)
     {
         editedTrigger.Disabled = chkDisabled.Checked;
+        TI_RefreshSentence(); // TI:
     }
 
     private void ChkTransferable_CheckedChanged(object sender, EventArgs e)
     {
         editedTrigger.Transferable = chkTransferable.Checked;
+        TI_RefreshSentence(); // TI:
     }
 
     private void TbName_TextChanged(object sender, EventArgs e)
@@ -2461,7 +2522,7 @@ public class TriggersWindow : INItializableWindow
             tag.Name = tbName.Text + " (tag)";
 
         editedTrigger.Name = tbName.Text;
-        lbTriggers.SelectedItem.Text = tbName.Text;
+        TI_OnTriggerNameChanged(); // TI:
     }
 
     private void TbFilter_TextChanged(object sender, EventArgs e) => ListTriggers();
@@ -2494,7 +2555,7 @@ public class TriggersWindow : INItializableWindow
             string name = parameter == null ? string.Format(Translate(this, "UnknownParameter", "Parameter {0}"), i) :
                 parameter.NameOverride ?? paramType.ToString();
             var textBox = panelActionParameters.AddParameter(i, name, triggerActionType == null ? null : SelectActionParameterPreset,
-                supportedGoToSourceTriggerParamTypes.Contains(paramType) ? index => GoToParameterTarget(paramType, triggerAction.Parameters[index]) : null);
+                TI_GetActionGoToTarget(triggerAction, i, paramType)); // TI:
             textBox.TextChanged += TbActionParameterValue_TextChanged;
             textBox.MouseScrolled += TbActionParameterValue_MouseScrolled;
         }
@@ -2519,6 +2580,7 @@ public class TriggersWindow : INItializableWindow
     {
         RefreshActionParameterValues();
         RefreshEventParameterValues();
+        TI_RefreshSentence(); // TI:
     }
 
     private void RefreshActionParameterValues()
@@ -2573,10 +2635,12 @@ public class TriggersWindow : INItializableWindow
         }
 
         triggerAction.Parameters[paramNumber] = value;
+        TI_RefreshSentence(); // TI:
     }
 
     private void AddAction(TriggerAction action)
     {
+        if (TI_AddAction(action)) return; // TI:
         var triggerActionType = map.EditorConfig.TriggerActionTypes.GetValueOrDefault(action.ActionIndex);
 
         if (triggerActionType == null)
@@ -2590,6 +2654,7 @@ public class TriggersWindow : INItializableWindow
 
     private void LbEvents_SelectedIndexChanged(object sender, EventArgs e)
     {
+        if (TI_HandleEventSelectionChanged()) return; // TI:
         selEventType.LeftClick -= SelEventType_LeftClick;
         panelEventParameters.ClearParameters();
         ctxEventParameterPresetValues.Disable();
@@ -2601,7 +2666,8 @@ public class TriggersWindow : INItializableWindow
             return;
         }
 
-        var triggerCondition = (TriggerCondition)lbEvents.SelectedItem.Tag;
+        if (lbEvents.SelectedItem?.Tag is not TriggerCondition triggerCondition) // TI: group or warning
+            return;
         var triggerEventType = GetTriggerEventType(triggerCondition.ConditionIndex);
         selEventType.Text = triggerCondition.ConditionIndex + " " + (triggerEventType == null ? Translate(this, "UnknownEventType", "Unknown") : triggerEventType.Name);
         panelEventDescription.Text = triggerEventType == null ? Translate(this, "UnknownEventDescription", "Unknown event. It has most likely been added with another editor.") : triggerEventType.Description;
@@ -2629,6 +2695,7 @@ public class TriggersWindow : INItializableWindow
 
     private void SelEventType_LeftClick(object sender, EventArgs e)
     {
+        if (TI_OnSelEventTypeLeftClick()) return; // TI:
         if (editedTrigger == null || lbEvents.SelectedItem == null)
             return;
 
@@ -2642,7 +2709,8 @@ public class TriggersWindow : INItializableWindow
         if (lbEvents.SelectedItem == null)
             return;
 
-        var triggerCondition = (TriggerCondition)lbEvents.SelectedItem.Tag;
+        if (lbEvents.SelectedItem?.Tag is not TriggerCondition triggerCondition) // TI: group or warning
+            return;
         var triggerEventType = GetTriggerEventType(triggerCondition.ConditionIndex);
         foreach (int index in panelEventParameters.ParameterIndices)
         {
@@ -2672,7 +2740,8 @@ public class TriggersWindow : INItializableWindow
 
         var textBox = (EditorTextBox)sender;
         int paramNumber = (int)textBox.Tag;
-        var triggerCondition = (TriggerCondition)lbEvents.SelectedItem.Tag;
+        if (lbEvents.SelectedItem?.Tag is not TriggerCondition triggerCondition) // TI: group or warning
+            return;
 
         string value = textBox.Text.Split(' ')[0];
         var triggerEventType = GetTriggerEventType(triggerCondition.ConditionIndex);
@@ -2685,10 +2754,12 @@ public class TriggersWindow : INItializableWindow
         }
 
         triggerCondition.Parameters[paramNumber] = value;
+        TI_RefreshSentence(); // TI:
     }
 
     private void AddEvent(TriggerCondition condition)
     {
+        if (lbEvents != null) { lbEvents.AddItem(new XNAListBoxItem() { Text = TI_BuildEventRowText(condition, string.Empty, false), Tag = condition }); return; } // TI:
         var triggerEventType = map.EditorConfig.TriggerEventTypes.GetValueOrDefault(condition.ConditionIndex);
 
         if (triggerEventType == null)
@@ -2850,6 +2921,9 @@ public class TriggersWindow : INItializableWindow
                     return paramValue;
 
                 return paramValue + " (" + buildingType.GetEditorDisplayName() + ")";
+            case TriggerParamType.Techno: // TI:
+                TechnoType technoType = map.GetAllTechnoTypes().Find(t => t.ININame == paramValue); // TI:
+                return technoType == null ? paramValue : paramValue + " (" + technoType.GetEditorDisplayName() + ")"; // TI:
             case TriggerParamType.Aircraft:
                 return GetObjectValueText(RTTIType.Aircraft, map.Rules.AircraftTypes, paramValue);
             case TriggerParamType.Infantry:
@@ -3019,6 +3093,7 @@ public class TriggersWindow : INItializableWindow
 
     private void RefreshScriptingData()
     {
+        TI_InvalidateSearchCache(); // TI:
         var trigger = editedTrigger;
         if (trigger != null && !map.Triggers.Contains(trigger))
             trigger = null;

@@ -69,6 +69,9 @@ public class AbstractBatcher<T> where T : struct, IVertexType
             var batch = queuedBatches[i];
             mainTextureParameter.SetValue(batch.Texture);
 
+            if (batch.PaletteTexture != null)
+                _effect.Parameters["PaletteTexture"].SetValue(batch.PaletteTexture);
+
             foreach (EffectPass pass in _effect.CurrentTechnique.Passes)
             {
                 pass.Apply();

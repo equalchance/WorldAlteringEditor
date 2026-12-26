@@ -267,6 +267,7 @@ class TopBarMenu : EditorPanel
         AddScriptingWindowEntryWithHotkey(Translate(this, "Scripting.TeamTypes", "TeamTypes"), commands.OpenTeamTypes, () => windowController.TeamTypesWindow.Open());
         AddScriptingWindowEntryWithHotkey(Translate(this, "Scripting.LocalVariables", "Local Variables"), commands.OpenLocalVariables, () => windowController.LocalVariablesWindow.Open());
         AddScriptingWindowEntryWithHotkey(Translate(this, "Scripting.AITriggers", "AITriggers"), commands.OpenAITriggers, () => windowController.AITriggersWindow.Open());
+        AddScriptingWindowEntryWithHotkey(Translate(this, "Scripting.LuaScript", "Lua Script"), commands.OpenLuaScript, () => windowController.LuaScriptWindow.Open()); // TI:
 
         var scriptingButton = new MenuButton(WindowManager, scriptingContextMenu);
         scriptingButton.Name = nameof(scriptingButton);

@@ -52,6 +52,7 @@ public class WindowController : XNAWindowController
     public MegamapGenerationOptionsWindow MegamapGenerationOptionsWindow { get; private set; }
     public HistoryWindow HistoryWindow { get; private set; }
     public AboutWindow AboutWindow { get; private set; }
+    public TI.TILuaScriptWindow LuaScriptWindow { get; private set; } // TI:
 
     public WindowController(Rampastring.XNAUI.Windowing.IWindowParentControl windowParentControl) : base(windowParentControl)
     {
@@ -182,6 +183,10 @@ public class WindowController : XNAWindowController
 
         AboutWindow = new AboutWindow(WindowParentControl.WindowManager);
         RegisterWindow(AboutWindow);
+
+        LuaScriptWindow = new TI.TILuaScriptWindow(WindowParentControl.WindowManager, map); // TI:
+        RegisterWindow(LuaScriptWindow); // TI:
+        TriggersWindow.TI_AttachLuaWindow(LuaScriptWindow); // TI:
 
         TeamTypesWindow.TaskForceOpened += TeamTypesWindow_TaskForceOpened;
         TeamTypesWindow.ScriptOpened += TeamTypesWindow_ScriptOpened;
