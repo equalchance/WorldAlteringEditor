@@ -18,7 +18,7 @@ internal sealed class TIMcpTools
     }
 
     [McpServerTool(Name = "get_map_problems", ReadOnly = true, OpenWorld = false)]
-    [Description("List missing primary teams and preview moves for out-of-bounds objects. Review in Scripting > Map Problems. Never assume which team the mapper intended.")]
+    [Description("List missing teams, missing reinforcement and attack wave waypoints, and preview moves for out-of-bounds objects. Review in Scripting > Map Problems. Never assume which team the mapper intended.")]
     public Task<string[]> GetMapProblems(CancellationToken cancellationToken = default) =>
         gameThreadDispatcher.InvokeAsync(facade.GetMapProblems, cancellationToken);
 

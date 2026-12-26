@@ -212,6 +212,7 @@ public partial class TriggersWindow
             Text = Translate(this, "TI.ToggleNot.ToolTip", "Negate or un-negate the selected event (event 706).")
         };
 
+        TI_InitializeMissionTools();
         tiFolderNameWindow = new TIFolderNameWindow(WindowManager);
         var folderNameDarkening = DarkeningPanel.InitializeAndAddToParentControlWithChild(WindowManager, Parent, tiFolderNameWindow);
         folderNameDarkening.Hidden += TI_FolderNameWindow_Hidden;

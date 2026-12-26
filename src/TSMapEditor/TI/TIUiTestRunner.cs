@@ -215,6 +215,34 @@ public sealed class TIUiTestRunner : XNAControl
                 waitFrames = 2;
                 break;
 
+            case "difficulty_open":
+                windowController.DifficultyWindow.Open();
+                waitFrames = 5;
+                break;
+            case "difficulty_test":
+                windowController.DifficultyWindow.TestDifficulty();
+                waitFrames = 3;
+                break;
+            case "difficulty_close":
+                windowController.DifficultyWindow.Hide();
+                waitFrames = 3;
+                break;
+
+            case "wave_open":
+                tw.TestWaveOpen();
+                waitFrames = 4;
+                break;
+
+            case "wave_add":
+                tw.TestWaveAdd();
+                waitFrames = 4;
+                break;
+
+            case "rescue_check":
+                tw.TestRescue();
+                map.AutoSave(arg);
+                break;
+
             case "open_triggers":
                 tw.Open();
                 waitFrames = 4;
@@ -392,6 +420,19 @@ public sealed class TIUiTestRunner : XNAControl
             case "close_lua":
                 windowController.LuaScriptWindow.Hide();
                 waitFrames = 2;
+                break;
+
+            case "lua_apply_save":
+                if (!windowController.LuaScriptWindow.ApplyToMap())
+                    throw new InvalidOperationException("Could not embed script");
+                map.AutoSave(arg);
+                break;
+
+            case "lua_verify_file":
+                if (TILuaScriptStorage.NormalizeForFile(windowController.LuaScriptWindow.CodeEditor.GetText()) !=
+                    TILuaScriptStorage.NormalizeForFile(File.ReadAllText(arg)))
+                    throw new InvalidOperationException("Reopened script differs");
+                Logger.Log("Embedded script verified");
                 break;
 
             case "lua_set_file":

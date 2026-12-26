@@ -83,6 +83,11 @@ public sealed class TIMapProblemsWindow : EditorWindow
             windows.AITriggersWindow.Open();
             windows.AITriggersWindow.SelectAITrigger(row.Trigger, reveal: true);
         }
+        else if (row.MissionTrigger != null)
+        {
+            windows.TriggersWindow.Open();
+            windows.TriggersWindow.SelectTrigger(row.MissionTrigger, reveal: true);
+        }
         else target.Camera.CenterOnCell(row.Object.Position);
     }
 
@@ -95,7 +100,7 @@ public sealed class TIMapProblemsWindow : EditorWindow
         if (empty.Count + moves.Count == 0) { GoTo(); return; }
         var prompt = EditorMessageBox.Show(WindowManager, "Confirm map repairs",
             $"Remove {empty.Count} empty AI triggers and accept {moves.Count} preview moves?\r\n" +
-            "Named missing teams stay for manual repair. This cannot be undone in the editor.",
+            "Missing teams and waypoints stay for manual repair. This cannot be undone in the editor.",
             MessageBoxButtons.YesNo);
         prompt.YesClickedAction = _ =>
         {

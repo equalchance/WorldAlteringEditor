@@ -112,6 +112,27 @@ public sealed class TIMcpToolsTests
     }
 
     [TestMethod]
+    public void MissingWaveAndReinforcementWaypointsStayForManualRepair()
+    {
+        var (map, _, facade) = CreateFixture();
+        var trigger = new Trigger("W1") { Name = "Arrival" };
+        map.Triggers.Add(trigger);
+        var wave = new TriggerAction { ActionIndex = 706 };
+        wave.Parameters[6] = "ZZ";
+        trigger.Actions.Add(wave);
+        var reinforcement = new TriggerAction { ActionIndex = 80 };
+        reinforcement.Parameters[6] = "ZZ";
+        trigger.Actions.Add(reinforcement);
+        Assert.AreEqual(2, facade.GetMapProblems().Length);
+        wave.Parameters[4] = "1";
+        Assert.AreEqual(1, facade.GetMapProblems().Length);
+        wave.Parameters[4] = "2";
+        Assert.AreSame(trigger, TIMapProblems.List(map).Single().MissionTrigger);
+        map.Waypoints.Add(new Waypoint { Identifier = 701 });
+        Assert.AreEqual(0, facade.GetMapProblems().Length);
+    }
+
+    [TestMethod]
     public void RepairsKeepNamedReferencesAndOriginalPositionsUntilAccepted()
     {
         var (map, _, facade) = CreateFixture();

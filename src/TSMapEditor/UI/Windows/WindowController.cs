@@ -52,6 +52,7 @@ public class WindowController : XNAWindowController
     public MegamapGenerationOptionsWindow MegamapGenerationOptionsWindow { get; private set; }
     public HistoryWindow HistoryWindow { get; private set; }
     public AboutWindow AboutWindow { get; private set; }
+    public TI.TIDifficultyWindow DifficultyWindow { get; private set; } // TI:
     public TI.TIMapProblemsWindow MapProblemsWindow { get; private set; } // TI:
     public TI.TILuaScriptWindow LuaScriptWindow { get; private set; } // TI:
 
@@ -187,6 +188,8 @@ public class WindowController : XNAWindowController
 
         MapProblemsWindow = new TI.TIMapProblemsWindow(WindowParentControl.WindowManager, map, this, cursorActionTarget);
         RegisterWindow(MapProblemsWindow);
+        DifficultyWindow = new TI.TIDifficultyWindow(WindowParentControl.WindowManager, map, TriggersWindow);
+        RegisterWindow(DifficultyWindow);
         LuaScriptWindow = new TI.TILuaScriptWindow(WindowParentControl.WindowManager, map); // TI:
         LuaScriptWindow.ConnectPicker(editorState, cursorActionTarget, notificationManager);
         RegisterWindow(LuaScriptWindow); // TI:

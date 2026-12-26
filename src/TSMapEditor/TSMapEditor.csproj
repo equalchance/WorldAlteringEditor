@@ -452,7 +452,7 @@
     <None Update="Content\generictile.png">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
-    <None Update="Content\mainmenubg0.png">
+    <None Update="Content\mainmenubg*.png">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
     <None Update="Content\NotoSansSC-SemiBold.ttf">

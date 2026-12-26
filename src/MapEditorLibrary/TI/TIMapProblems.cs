@@ -4,7 +4,7 @@ using System.Runtime.CompilerServices;
 
 namespace MapEditorLibrary.TI;
 
-public sealed record TIMapProblem(string Text, AITriggerType Trigger = null, TechnoBase Object = null, bool Empty = false);
+public sealed record TIMapProblem(string Text, AITriggerType Trigger = null, TechnoBase Object = null, bool Empty = false, Trigger MissionTrigger = null);
 
 public static class TIMapProblems
 {
@@ -40,6 +40,21 @@ public static class TIMapProblems
 
             if (t.SecondaryTeam == null && t.UnresolvedSecondaryId != null)
                 yield return new($"{t.Name} ({t.ININame}) - missing secondary team {t.UnresolvedSecondaryId}", t);
+        }
+
+        var waypoints = map.Waypoints.Select(wp => wp.Identifier).ToHashSet();
+        foreach (var trigger in map.Triggers)
+        {
+            for (int i = 0; i < trigger.Actions.Count; i++)
+            {
+                var action = trigger.Actions[i];
+                // Edge and production waves ignore their placeholder waypoint.
+                if (action.ActionIndex != 80 && !(action.ActionIndex == 706 && action.Parameters[4] == "0"))
+                    continue;
+                var code = action.Parameters[6];
+                if (!TriggerSentenceFormatter.TryParseAlphaWaypoint(code, out int id) || !waypoints.Contains(id))
+                    yield return new($"{trigger.Name} ({trigger.ID}) - action {i + 1} missing waypoint {code}", MissionTrigger: trigger);
+            }
         }
 
         foreach (var obj in map.Units.Cast<TechnoBase>().Concat(map.Infantry).Concat(map.Aircraft).Concat(map.Structures))

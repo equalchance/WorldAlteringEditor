@@ -32,6 +32,13 @@ TI_OWN_PREFIXES = (
 )
 
 REQUIRED_TI_PATHS = (
+    "src/TSMapEditor/TI/TIDifficultyWindow.cs",
+    "src/TSMapEditor/TI/TIMissionTools.cs",
+    "src/TSMapEditor/Content/mainmenubg0.png",
+    "src/TSMapEditor/Content/mainmenubg1.png",
+    "src/MapEditorLibrary/TI/TIMapProblems.cs",
+    "src/TSMapEditor/TI/TIMapProblemsWindow.cs",
+    "src/TSMapEditor/Config/Default/LuaTemplates/00_trigger_first.lua",
     "src/MapEditorLibrary/TI/TIIdentity.cs",
     "src/MapEditorLibrary/TI/TIConditionGroups.cs",
     "src/MapEditorLibrary/TI/TriggerSentenceConfig.cs",
